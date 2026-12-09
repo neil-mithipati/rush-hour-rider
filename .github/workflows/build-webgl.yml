@@ -1,0 +1,67 @@
+# Builds the Unity WebGL player on every push to main and publishes it to GitHub Pages.
+# Needs three repository secrets (Settings > Secrets and variables > Actions):
+#   UNITY_LICENSE   contents of your Unity_lic.ulf (activate Unity Personal once in Unity Hub, then copy the file)
+#   UNITY_EMAIL     your Unity account email
+#   UNITY_PASSWORD  your Unity account password
+# Every run uploads the playable build as a downloadable artifact (Actions > run > Artifacts).
+# Optional hosting on GitHub Pages: Pages on a private repo needs GitHub Pro (or make the repo public).
+# To turn it on, set Pages source to "GitHub Actions" and add a repository variable DEPLOY_PAGES = true.
+name: Build WebGL
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: true
+
+      - uses: actions/cache@v4
+        with:
+          path: Library
+          key: Library-WebGL-${{ hashFiles('Assets/**', 'Packages/**', 'ProjectSettings/**') }}
+          restore-keys: Library-WebGL-
+
+      - uses: game-ci/unity-builder@v4
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          targetPlatform: WebGL
+          buildMethod: BuildTools.BuildWebGL
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: RushHourRider-WebGL
+          path: build/WebGL/WebGL
+
+      - if: vars.DEPLOY_PAGES == 'true'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: build/WebGL/WebGL
+
+  deploy:
+    needs: build
+    if: vars.DEPLOY_PAGES == 'true'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
