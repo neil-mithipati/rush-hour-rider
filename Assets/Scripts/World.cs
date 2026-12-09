@@ -29,9 +29,9 @@ public class World : MonoBehaviour
 
     void Start()
     {
-        for (int i = 0; i < 26; i++) Spawn(0);
-        for (int i = 0; i < 4; i++) Spawn(1);
-        for (int i = 0; i < 3; i++) Spawn(2);
+        for (int i = 0; i < 64; i++) Spawn(0);
+        for (int i = 0; i < 8; i++) Spawn(1);
+        for (int i = 0; i < 7; i++) Spawn(2);
         SpawnCrowd();
         Flock(City.Px0 + City.BS / 2, City.Pz0 + City.BS / 2, 12);
         Flock(City.PK.x * P + City.S / 2 + City.BS / 2, City.PK.y * P + City.S / 2 + City.BS / 2 + 8, 10);

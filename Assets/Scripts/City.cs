@@ -108,11 +108,31 @@ public static class City
             {
                 float w = fs / nx, d = fs / nz, h = Mathf.Max(12, bse * U.R(.75f, 1.25f)); mh = Mathf.Min(mh, h);
                 float bx = fx + a * w, bz = fz + b * d;
-                U.TiledBox(root, new Vector3(bx + w / 2, h / 2, bz + d / 2), new Vector3(w, h, d), U.Pick(bmats), 7, 6);
-                U.Box(root, new Vector3(bx + w / 2, h + .4f, bz + d / 2), new Vector3(w + .6f, .8f, d + .6f), roof);
+                var bm = U.Pick(bmats);
+                // Setback tiers (art pass): tall towers step in like Manhattan zoning, each step capped by a cream cornice.
+                float baseH = h, tw = w, td = d, top = h;
+                if (h > 30 && Random.value < .75f)
+                {
+                    baseH = h * U.R(.5f, .6f); mh = Mathf.Min(mh, baseH);
+                    U.TiledBox(root, new Vector3(bx + w / 2, baseH / 2, bz + d / 2), new Vector3(w, baseH, d), bm, 7, 6);
+                    U.Box(root, new Vector3(bx + w / 2, baseH + .4f, bz + d / 2), new Vector3(w + .6f, .8f, d + .6f), roof);
+                    float y0 = baseH + .8f; tw = w * .72f; td = d * .72f;
+                    float midH = h > 44 ? (h - y0) * .6f : h - y0;
+                    U.TiledBox(root, new Vector3(bx + w / 2, y0 + midH / 2, bz + d / 2), new Vector3(tw, midH, td), bm, 7, 6);
+                    top = y0 + midH;
+                    if (h > 44)
+                    {
+                        U.Box(root, new Vector3(bx + w / 2, top + .4f, bz + d / 2), new Vector3(tw + .6f, .8f, td + .6f), roof);
+                        float y1 = top + .8f, th = h - y1; tw *= .7f; td *= .7f;
+                        U.TiledBox(root, new Vector3(bx + w / 2, y1 + th / 2, bz + d / 2), new Vector3(tw, th, td), bm, 7, 6);
+                        top = y1 + th;
+                    }
+                }
+                else U.TiledBox(root, new Vector3(bx + w / 2, h / 2, bz + d / 2), new Vector3(w, h, d), bm, 7, 6);
+                U.Box(root, new Vector3(bx + w / 2, top + .4f, bz + d / 2), new Vector3(tw + .6f, .8f, td + .6f), roof);
                 if (Random.value < .4f)
                 {
-                    var tp = new Vector3(bx + w * U.R(.3f, .7f), h + .8f, bz + d * U.R(.3f, .7f));
+                    var tp = new Vector3(bx + w / 2 + tw * U.R(-.2f, .2f), top + .8f, bz + d / 2 + td * U.R(-.2f, .2f));
                     foreach (var o in new[] { new Vector2(-1, -1), new Vector2(1, -1), new Vector2(-1, 1), new Vector2(1, 1) })
                         U.Box(root, tp + new Vector3(o.x, 1, o.y), new Vector3(.2f, 2, .2f), dark);
                     U.Cyl(root, tp + new Vector3(0, 3.5f, 0), 1.6f, 3, wood);
@@ -150,7 +170,10 @@ public static class City
         BuildDetail();
         BuildTimesSquare();
         BuildProps();
-        StaticBatchingUtility.Combine(root.gameObject);
+        // Merge static geometry per material ourselves. Unity's static batching bakes the mirrored
+        // root into the vertices and can flip triangle winding, which culled the near faces of buildings
+        // (invisible walls) and made the bases flicker. U.Merge keeps the mirror on the parent instead.
+        U.Merge(root);
     }
 
     static List<Vector2Int> Interior()
@@ -266,7 +289,6 @@ public static class City
                 int k = Random.Range(0, AD_BG.Length);
                 var c = At(f, o + wd / 2, .15f);
                 var q = U.Quad(root, V(c, y + hgt / 2), wd - .6f, hgt - .6f, adMats[k], f.n);
-                adPanels.Add(q.GetComponent<Renderer>());
                 var dark = AD_BG[k] == 0xffc72c || AD_BG[k] == 0xffd600 || AD_BG[k] == 0x00e676;
                 var col = dark ? Color.black : Color.white;
                 U.Text(root, ADS[k, 0], V(At(f, o + wd / 2, .25f), y + hgt / 2 + .6f), f.n, Mathf.Min(wd, hgt * 2.2f) * .022f, col);

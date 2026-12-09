@@ -44,7 +44,8 @@ public class Rider : MonoBehaviour
         glider = new GameObject("pizza-box glider").transform; glider.SetParent(lean, false); glider.localPosition = new Vector3(0, 3, 0);
         U.Box(glider, Vector3.zero, new Vector3(2.9f, .14f, 2.9f), U.Mat(0xd8b07a)); U.Box(glider, new Vector3(0, .02f, 0), new Vector3(2.92f, .16f, .5f), U.Mat(0xc0392b));
         glider.gameObject.SetActive(false);
-        arrow = U.Box(transform, Vector3.zero, new Vector3(.5f, .2f, 1.3f), U.Glow(0x7dff9a), false).transform;
+        arrow = U.Box(transform, Vector3.zero, Vector3.one * 1.3f, U.Glow(0x7dff9a), false).transform;
+        arrow.GetComponent<MeshFilter>().sharedMesh = U.ArrowMesh(); arrow.name = "target arrow";
         beacon = U.Cyl(transform, Vector3.zero, 3, 60, Game.BeaconMat, false).transform;
         web = new GameObject("swing line").AddComponent<LineRenderer>(); web.transform.SetParent(transform, false);
         web.useWorldSpace = false; web.positionCount = 2; web.startWidth = web.endWidth = .06f; web.material = U.Glow(0xffffff); web.enabled = false;
@@ -348,7 +349,7 @@ public class Rider : MonoBehaviour
         var o = G.order; if (o == null) return;
         var t = o.phase == 0 ? o.r : o.d;
         arrow.localPosition = new Vector3(x, y + 3.4f + Mathf.Sin(Time.time * 5) * .15f, z);
-        arrow.localRotation = Quaternion.Euler(0, Mathf.Atan2(t.x - x, t.z - z) * Mathf.Rad2Deg, 0);
+        arrow.localRotation = Quaternion.Euler(-40, Mathf.Atan2(t.x - x, t.z - z) * Mathf.Rad2Deg, 0); // tipped up so the chase camera sees its face
         beacon.localPosition = new Vector3(t.x, 30, t.z);
         var col = o.phase == 0 ? U.Hex(0x7dff9a) : U.Hex(0xffc72c);
         Game.BeaconMat.color = new Color(col.r, col.g, col.b, .22f + Mathf.Sin(Time.time * 4) * .08f);

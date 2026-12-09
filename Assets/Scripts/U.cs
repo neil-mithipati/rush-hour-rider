@@ -114,6 +114,60 @@ public static class U
         return Make(mesh, p, pos, size, m, true, "building");
     }
 
+    /// Merge every static mesh under `root` into one mesh per material, expressed in root-local space.
+    /// The merged meshes sit under root with identity transforms, so the root's mirror is applied once
+    /// by the renderer (which Unity culls correctly) instead of being baked into the vertices.
+    public static void Merge(Transform root)
+    {
+        var groups = new Dictionary<Material, List<CombineInstance>>();
+        var toRemove = new List<GameObject>();
+        var toLocal = root.worldToLocalMatrix;
+        foreach (var mf in root.GetComponentsInChildren<MeshFilter>())
+        {
+            var r = mf.GetComponent<MeshRenderer>();
+            if (!r || !mf.sharedMesh || mf.GetComponent<TextMesh>()) continue;
+            if (!groups.TryGetValue(r.sharedMaterial, out var list)) groups[r.sharedMaterial] = list = new List<CombineInstance>();
+            list.Add(new CombineInstance { mesh = mf.sharedMesh, transform = toLocal * mf.transform.localToWorldMatrix });
+            toRemove.Add(mf.gameObject);
+        }
+        foreach (var g in toRemove) { g.SetActive(false); Object.Destroy(g); }
+        int n = 0;
+        foreach (var kv in groups)
+        {
+            var all = kv.Value;
+            for (int start = 0; start < all.Count; start += 2000)
+            {
+                var chunk = all.GetRange(start, Mathf.Min(2000, all.Count - start)).ToArray();
+                var mesh = new Mesh { indexFormat = IndexFormat.UInt32, name = "merged " + n };
+                mesh.CombineMeshes(chunk, true, true);
+                var go = new GameObject("merged " + n++);
+                go.transform.SetParent(root, false);
+                go.AddComponent<MeshFilter>().sharedMesh = mesh;
+                var mr = go.AddComponent<MeshRenderer>(); mr.sharedMaterial = kv.Key; mr.shadowCastingMode = ShadowCastingMode.Off;
+            }
+        }
+    }
+
+    /// A flat 3D arrow pointing along +z (shaft plus head), centred on the origin.
+    public static Mesh ArrowMesh()
+    {
+        Vector2[] o = { new Vector2(-.22f, -.9f), new Vector2(.22f, -.9f), new Vector2(.22f, .1f), new Vector2(.6f, .1f), new Vector2(0, .95f), new Vector2(-.6f, .1f), new Vector2(-.22f, .1f) };
+        float th = .14f; var v = new List<Vector3>(); var t = new List<int>();
+        // top and bottom caps (outline is a simple polygon: shaft quad + head triangle)
+        int[] cap = { 0, 1, 2, 0, 2, 6, 3, 4, 5, 6, 2, 3, 6, 3, 5 };
+        foreach (var p in o) v.Add(new Vector3(p.x, th, p.y));
+        foreach (var p in o) v.Add(new Vector3(p.x, -th, p.y));
+        for (int i = 0; i < cap.Length; i += 3) { t.Add(cap[i]); t.Add(cap[i + 2]); t.Add(cap[i + 1]); t.Add(cap[i] + 7); t.Add(cap[i + 1] + 7); t.Add(cap[i + 2] + 7); }
+        // sides
+        for (int i = 0; i < o.Length; i++)
+        {
+            int j = (i + 1) % o.Length, b = v.Count;
+            v.Add(new Vector3(o[i].x, th, o[i].y)); v.Add(new Vector3(o[j].x, th, o[j].y)); v.Add(new Vector3(o[j].x, -th, o[j].y)); v.Add(new Vector3(o[i].x, -th, o[i].y));
+            t.Add(b); t.Add(b + 1); t.Add(b + 2); t.Add(b); t.Add(b + 2); t.Add(b + 3);
+        }
+        var m = new Mesh(); m.SetVertices(v); m.SetTriangles(t, 0); m.RecalculateNormals(); m.RecalculateBounds(); return m;
+    }
+
     public static TextMesh Text(Transform p, string s, Vector3 pos, Vector2 facing, float charSize, Color c, int fontSize = 64)
     {
         if (!font) font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
