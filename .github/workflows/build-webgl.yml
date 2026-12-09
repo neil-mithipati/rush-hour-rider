@@ -44,6 +44,8 @@ jobs:
         with:
           targetPlatform: WebGL
           buildMethod: BuildTools.BuildWebGL
+          # unity-builder v4 defaults to v3 images, which stop before Unity 6.3; pin the v4 image
+          customImage: unityci/editor:ubuntu-6000.3.30f1-webgl-4
 
       - uses: actions/upload-artifact@v4
         with:
