@@ -3,6 +3,8 @@
 #   UNITY_LICENSE   contents of your Unity_lic.ulf (activate Unity Personal once in Unity Hub, then copy the file)
 #   UNITY_EMAIL     your Unity account email
 #   UNITY_PASSWORD  your Unity account password
+# Vercel auto-deploy (optional, runs when the secrets exist):
+#   VERCEL_TOKEN, VERCEL_ORG_ID, VERCEL_PROJECT_ID   (IDs are in .vercel/project.json after one `npx vercel` deploy)
 # Every run uploads the playable build as a downloadable artifact (Actions > run > Artifacts).
 # Optional hosting on GitHub Pages: Pages on a private repo needs GitHub Pro (or make the repo public).
 # To turn it on, set Pages source to "GitHub Actions" and add a repository variable DEPLOY_PAGES = true.
@@ -25,6 +27,10 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -51,6 +57,13 @@ jobs:
         with:
           name: RushHourRider-WebGL
           path: build/WebGL/WebGL
+
+      # Web/vercel.json serves the gzip-compressed game files with the right headers.
+      - name: Deploy to Vercel
+        if: env.VERCEL_TOKEN != ''
+        run: |
+          mkdir -p site && cp -r build/WebGL/WebGL/. site/ && cp Web/vercel.json site/
+          cd site && npx --yes vercel@latest deploy --prod --yes --token "$VERCEL_TOKEN"
 
       - if: vars.DEPLOY_PAGES == 'true'
         uses: actions/upload-pages-artifact@v3

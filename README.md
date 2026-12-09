@@ -25,6 +25,13 @@ The city is softened pastel (`U.Flat` remaps every colour); cabs, the courier an
 
 Full rules: the Art Bible doc (https://claude.ai/artifact/G2oBKTMhhKnBJ5fXF5t5pH).
 
+## Hosting on Vercel
+Every push to main builds the game and, once the Vercel secrets exist, deploys it to production.
+1. One time: unzip a build artifact, run `npx vercel --prod` in that folder. This creates the project and `.vercel/project.json`.
+2. Add repo secrets `VERCEL_TOKEN` (Vercel > Account Settings > Tokens), `VERCEL_ORG_ID` and `VERCEL_PROJECT_ID` (from `.vercel/project.json`).
+3. Add your domain in Vercel > Project > Settings > Domains.
+`Web/vercel.json` serves the gzip-compressed game files with native browser decompression.
+
 ## Architecture
 - Everything is built in code at runtime. `Game` boots itself from an empty scene.
 - `City.cs` Midtown grid, buildings, sheds, Times Square billboard canyon, ticker, red steps, props.
